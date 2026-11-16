@@ -24,7 +24,7 @@ Use this skill when the task is compatibility, migration, or proxy deployment.
 
 1. Decide whether the user wants local development, Docker, or production deployment.
 2. Configure proxy auth separately from GigaChat auth.
-3. If the client must keep its OpenAI or Anthropic SDK, point it at the proxy base URL.
+3. Select the installed proxy version and GigaChat API route; then point the client SDK at it. Read `references/compatibility.md` before writing Responses history or branching code.
 4. If the client should carry its own GigaChat credentials, use pass-token mode.
 5. In production, enable proxy API-key auth and avoid DEV-only endpoints.
 6. When behavior differs from native OpenAI or Anthropic APIs, explain the mapping rather than hiding it.

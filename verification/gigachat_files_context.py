@@ -9,8 +9,15 @@ def run(args):
     image = common.fixture_file("image", None)
     audio = common.fixture_file("audio", None)
     with common.native_client(args.model) as client:
-        image_id = common.upload_file_best_effort(client, image)
-        audio_id = common.upload_file_best_effort(client, audio)
+        uploaded_ids = []
+        try:
+            image_id = common.upload_file_best_effort(client, image)
+            uploaded_ids.append(image_id)
+            audio_id = common.upload_file_best_effort(client, audio)
+            uploaded_ids.append(audio_id)
+        finally:
+            for file_id in reversed(uploaded_ids):
+                client.delete_file(file_id)
     return {
         "status": "pass",
         "message": "mixed-modality fixtures can be uploaded; do not treat mixed-modality prompting as a safe default",

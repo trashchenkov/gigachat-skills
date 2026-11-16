@@ -27,7 +27,7 @@ Use this skill when the user is running `deepagents`, `deepagents-code`, or a De
 3. Install `deepagents-gigachat` in the same Python environment as `deepagents` or `deepagents-code`.
 4. Let the profile auto-register; do not duplicate the profile in application code unless debugging discovery.
 5. For `deepagents-code`, configure provider/model entries under `~/.deepagents/config.toml`.
-6. Treat the profile API as beta and keep backend/path assumptions explicit.
+6. Read `references/setup.md` and `references/profile-behavior.md` before choosing a backend. Published profile 0.0.4 expects explicitly selected `virtual_mode=True` and relative paths; older releases differed.
 7. Use benchmark numbers as upstream evidence, not as local verification.
 
 ## Read these references as needed

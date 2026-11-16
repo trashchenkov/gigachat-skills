@@ -10,8 +10,15 @@ def run(args):
     first = common.fixture_file("image", args.file)
     second = common.fixture_file("image", None)
     with common.native_client(args.model) as client:
-        id1 = common.upload_file_best_effort(client, first)
-        id2 = common.upload_file_best_effort(client, second)
+        uploaded_ids = []
+        try:
+            id1 = common.upload_file_best_effort(client, first)
+            uploaded_ids.append(id1)
+            id2 = common.upload_file_best_effort(client, second)
+            uploaded_ids.append(id2)
+        finally:
+            for file_id in reversed(uploaded_ids):
+                client.delete_file(file_id)
     return {"message": "LangChain multi-image prerequisite uploaded through underlying SDK", "file_ids": [id1[:24], id2[:24]]}
 
 

@@ -11,13 +11,12 @@ def run(args):
     common.require_gigachat_auth()
     gigachat_models = common.import_or_skip("gigachat.models")
     with common.native_client(args.model) as client:
-        # Compatibility SDK surface used by the current skill; future updates may
-        # add a primary chat-completions version next to this smoke.
-        Function = getattr(gigachat_models, "Function")
-        FunctionParameters = getattr(gigachat_models, "FunctionParameters")
-        Chat = getattr(gigachat_models, "Chat")
-        Messages = getattr(gigachat_models, "Messages")
-        MessagesRole = getattr(gigachat_models, "MessagesRole")
+        # Explicit retained-v1 check. Native v2 is covered separately by agent tasks.
+        Function = gigachat_models.Function
+        FunctionParameters = gigachat_models.FunctionParameters
+        Chat = gigachat_models.Chat
+        Messages = gigachat_models.Messages
+        MessagesRole = gigachat_models.MessagesRole
         tool = Function(
             name="get_weather",
             description="Get current weather for a city",
@@ -28,16 +27,50 @@ def run(args):
             ),
         )
         payload = Chat(
-            messages=[Messages(role=MessagesRole.USER, content="Use the tool for weather in Moscow")],
+            messages=[
+                Messages(
+                    role=MessagesRole.USER, content="Use the tool for weather in Moscow"
+                )
+            ],
             functions=[tool],
-            function_call="auto",
+            function_call={"name": "get_weather"},
         )
         response = client.chat(payload)
-    choice = response.choices[0]
-    called = getattr(choice, "finish_reason", None) == "function_call" or bool(getattr(choice.message, "function_call", None))
-    if not called:
-        raise RuntimeError(f"model did not return a function call: {json.dumps(str(response)[:500])}")
-    return {"message": "native function calling returned a tool call"}
+        choice = response.choices[0]
+        call = choice.message.function_call
+        if call is None or call.name != "get_weather":
+            raise RuntimeError("expected the forced get_weather call")
+        arguments = call.arguments
+        if (
+            not isinstance(arguments, dict)
+            or set(arguments) != {"city"}
+            or not isinstance(arguments["city"], str)
+        ):
+            raise RuntimeError("invalid city arguments")
+        # Synthetic local tool data; no weather service is contacted.
+        tool_result = {"city": arguments["city"], "temperature_celsius": 20}
+        final = client.chat(
+            Chat(
+                messages=[
+                    *payload.messages,
+                    choice.message,
+                    Messages(
+                        role=MessagesRole.FUNCTION,
+                        name="get_weather",
+                        content=json.dumps(tool_result),
+                    ),
+                ],
+                functions=[tool],
+                function_call="none",
+            )
+        )
+        text = common.text_from_native_response(final)
+        if "20" not in text:
+            raise RuntimeError("final answer did not use the local tool result")
+    return {
+        "message": "v1 tool executed and its result used in the final answer",
+        "model_requests": 2,
+    }
 
 
 if __name__ == "__main__":

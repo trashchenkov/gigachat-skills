@@ -1,6 +1,9 @@
 # Verification smoke scripts
 
-This folder contains the lightweight scripts referenced by
+This folder contains the legacy live smoke scripts and the independent OpenCode evaluation runner.
+Run `python -m unittest discover -s tests` for offline regressions; use Python 3.12+ for current evaluation examples.
+
+The smoke scripts are referenced by
 `gigachat-navigation/references/feature-matrix.md`.
 
 They are **smoke checks**, not a full benchmark suite. By default scripts do
@@ -17,7 +20,7 @@ Native SDK / LangChain checks need one of:
 
 Proxy checks use:
 
-- `GPT2GIGA_BASE_URL` (default: `http://127.0.0.1:8000/v1`)
+- `GPT2GIGA_BASE_URL` (default: `http://127.0.0.1:8090/v1`)
 - `GPT2GIGA_API_KEY` or `OPENAI_API_KEY` (default test key for local dev)
 
 ## Examples
@@ -34,3 +37,17 @@ python verification/gigachat_file_context_single.py --live --file-kind pdf --jso
 A missing dependency, missing credentials, or stopped proxy returns `SKIP` with
 a reason and exit code `0`. A failed live behavior check returns `FAIL` and exit
 code `1`.
+
+## Reproducible environments
+
+Use separate environments for stable and preview adapters; do not update a running project's
+lock file just to run these checks. As of 2026-11-16 the baselines are SDK `0.2.4`, stable
+adapter `0.5.1`, proxy `0.3.2`, and profile `0.0.4`. Preview adapter v2 requires `0.5.3a1`
+with SDK `0.3.0a1`; gateway storage requires proxy `0.3.3a1`.
+
+A `skip` is not a successful API check. Record package versions, model name, API route,
+assertions actually executed, and skipped scenarios alongside a result. The legacy file-context
+scripts upload fixtures only. For independent OpenCode code-generation tasks, use
+[agent_tasks.json](agent_tasks.json) with [opencode_eval.py](opencode_eval.py).
+The runner checks actual skill/reference loading; review and execute the generated program
+separately to verify API behavior. Keep local transcripts and run results outside this repository.

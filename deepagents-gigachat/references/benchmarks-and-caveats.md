@@ -4,7 +4,7 @@ Use this file when discussing evidence quality, benchmark results, or limitation
 
 ## Benchmark evidence
 
-The public README reports a `harness-bench-fast` result for `GigaChat-3-Ultra`:
+The public README preserves a **historical 231-task** `harness-bench-fast` comparison for `GigaChat-3-Ultra`:
 
 - without the profile: `164 / 231` (`71.0%`)
 - with the profile: `195 / 231` (`84.4%`)
@@ -18,6 +18,10 @@ Status: `source-backed`
 
 `harness-bench-fast` is described as a self-contained 231-task benchmark for file-operation and coding-agent work. Tasks are mechanically verified rather than judged by another LLM.
 
+The 0.0.4 README also reports a newer **371-task** suite (331/371). These are different benchmark revisions; do not compare percentages across task sets as if they measured the same experiment.
+
+Source: [published profile 0.0.4](https://pypi.org/project/deepagents-gigachat/0.0.4/).
+
 This is useful evidence for agent-harness behavior, but it is not a dependency of `gigachat-skills` and should not be copied into this repo as a full benchmark suite unless explicitly requested.
 
 Status: `source-backed`
@@ -27,7 +31,7 @@ Status: `source-backed`
 - The Deep Agents profiles API is beta.
 - `deepagents-gigachat` is beta and targets Python 3.12+.
 - Benchmark numbers may depend on model version, backend mode, tool semantics, prompts, and environment.
-- The profile currently assumes default filesystem path behavior (`virtual_mode=False`).
+- Published profile 0.0.4 expects explicitly configured `virtual_mode=True` and relative workspace paths; older profile versions differed.
 - Installing the package is not enough if Deep Agents is launched from a different Python environment.
 
 Status: `source-backed caution`

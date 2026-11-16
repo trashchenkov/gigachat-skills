@@ -26,8 +26,8 @@ Use this skill first when the user is unsure which GigaChat integration layer fi
 4. If the client must keep an OpenAI-compatible or Anthropic-compatible SDK, use `gpt2giga`.
 5. If the app is a Deep Agents or `deepagents-code` harness using GigaChat, use `deepagents-gigachat`.
 6. If more than one layer could work, choose the simplest source-backed path.
-7. For files, keep one request limited to one modality.
-8. Prefer the simplest smoke-covered or source-backed path described in the relevant skill and references.
+7. For files, prefer one modality per request until the exact combination has been checked; upload-only tests do not establish model understanding.
+8. Read the feature matrix for exact evidence scope and the selected skill for current version/API behavior.
 
 ## Read these references as needed
 

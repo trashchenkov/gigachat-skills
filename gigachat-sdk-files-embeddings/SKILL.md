@@ -23,7 +23,7 @@ Use this skill for storage and vector workflows in the official SDK.
 
 1. If the task is pure text generation, use `gigachat-sdk-chat` instead.
 2. For files, upload first and work with returned file IDs.
-3. In one model request, attach files of only one modality. Do not mix images, audio, and documents in the same request.
+3. Prefer one file modality per request until the exact model/API combination has been validated. Do not infer understanding from a successful upload.
 4. For generated images or 3D assets, fetch content through the files API.
 5. For retrieval, pick the embeddings model first, then batch requests sensibly.
 6. If the user is actually building LangChain RAG, switch to `langchain-gigachat`.
@@ -36,6 +36,6 @@ Use this skill for storage and vector workflows in the official SDK.
 
 ## Default output
 
-- treat one-modality-per-request as a hard constraint
+- use one-modality-per-request as a conservative default; do not claim that upload-only smoke checks prove a platform-wide modality restriction
 - use smoke-covered single-file or multi-image patterns before suggesting broader multimodal behavior
 - separate file lifecycle guidance from embeddings guidance

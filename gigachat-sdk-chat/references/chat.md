@@ -1,137 +1,88 @@
-# Chat
+# Chat: choose the API contract explicitly
 
-Use this file for the default direct-SDK chat path.
+Version baseline: **2026-11-16**, stable `gigachat==0.2.4`. The June notes were correct for
+`0.2.1`; the published stable SDK now exposes both contracts. Preserve v1 when maintaining an
+existing integration; prefer v2 for new direct-SDK code. API version, SDK version, and model
+name are separate choices. Do not install an alpha just to use native SDK v2.
 
-## Default path
-
-1. For the current stable PyPI SDK line, pass a string or `Chat(messages=[...])` to `client.chat(...)`.
-2. For incremental UX, use `client.stream(...)`.
-3. For async, use `client.achat(...)` and `client.astream(...)`.
-4. For message history or richer payloads, use `Chat`, `Messages`, and `MessagesRole`.
-5. Re-check the installed SDK before using newer `client.chat.create(...)` examples; upstream README/docs mention a primary `chat/completions` surface, but the inspected stable `gigachat==0.2.1` package does not expose that API.
-
-Status: `smoke-covered`
-
-## Minimal usage
+## Native v2: minimal example
 
 ```python
+import os
 from gigachat import GigaChat
 
-# GigaChat() automatically uses standard GIGACHAT_* environment variables
-# such as GIGACHAT_CREDENTIALS when they are already loaded.
-with GigaChat() as client:
-    response = client.chat("Hello, GigaChat!")
-    print(response.choices[0].message.content)
+with GigaChat(model=os.environ["GIGACHAT_MODEL"]) as client:
+    response = client.chat.create("Explain recursion in one sentence.")
+    text = "".join(part.text or "" for msg in response.messages for part in msg.content or [])
+    print(text)
 ```
 
-Status: `smoke-covered`
+Use an account-accessible model, selected with `get_models()`, rather than assuming a particular
+model is available. Standard loaded `GIGACHAT_*` variables supply authentication and TLS settings.
+A `.env` file must be loaded into the process explicitly, for example with `load_dotenv()`.
 
-## Explicit message history
+## Explicit v2 history and generation parameters
 
-The API does not keep ordinary chat history for you. Send the full history in every request.
+```python
+payload = {
+    "model": os.environ["GIGACHAT_MODEL"],
+    "messages": [
+        {"role": "system", "content": [{"text": "Reply briefly."}]},
+        {"role": "user", "content": [{"text": "My name is Alex."}]},
+        {"role": "assistant", "content": [{"text": "Hello, Alex."}]},
+        {"role": "user", "content": [{"text": "What is my name?"}]},
+    ],
+    "model_options": {"max_tokens": 64},
+}
+# Inside the same client context:
+response = client.chat.create(payload)
+```
+
+Without explicit server-side history configuration, send all needed messages each time.
+`X-Session-ID` prompt caching does not replace sending conversation history. Keep the system
+message at the beginning; GigaChat rejects system messages inserted between dialogue turns.
+Typed v2 models include `ChatCompletionRequest` and `ChatMessage`.
+
+In HTTP API v2, generation parameters belong in `model_options`. SDK `0.2.4` normalizes top-level
+`max_tokens` into that object; `0.2.3` did not. This is SDK normalization, not an alternate HTTP
+contract. Prefer the explicit nested form in new code.
+
+## v2 streaming and async
+
+```python
+with GigaChat(model=os.environ["GIGACHAT_MODEL"]) as client:
+    for chunk in client.chat.stream("Write a short poem."):
+        for message in chunk.messages or []:
+            for part in message.content or []:
+                if part.text:
+                    print(part.text, end="", flush=True)
+```
+
+For async v2 use `await client.achat.create(...)` and `client.achat.stream(...)` with
+`async with GigaChat(...)`. In a script, `asyncio.run(main())` owns the event loop;
+in a notebook use `await main()` instead. Do not reuse an async client across separate
+`asyncio.run()` calls. Close clients in their owning loop to avoid `Event loop is closed`.
+
+## Retained v1 compatibility path
 
 ```python
 from gigachat import GigaChat
 from gigachat.models import Chat, Messages, MessagesRole
 
-payload = Chat(
-    messages=[
-        Messages(role=MessagesRole.SYSTEM, content="Reply briefly."),
-        Messages(role=MessagesRole.USER, content="My name is Alex."),
-        Messages(role=MessagesRole.ASSISTANT, content="Hi Alex."),
-        Messages(role=MessagesRole.USER, content="What is my name?"),
-    ]
-)
-
-with GigaChat() as client:
-    response = client.chat(payload)
-    print(response.choices[0].message.content)
+with GigaChat(model=os.environ["GIGACHAT_MODEL"]) as client:
+    answer = client.chat(Chat(messages=[Messages(role=MessagesRole.USER, content="Hello")]))
+    print(answer.choices[0].message.content)
 ```
 
-Status: `smoke-covered`
+For v1 use `client.stream(...)`, `client.achat(...)`, and `client.astream(...)`.
+V1 streaming text is in `choices[0].delta.content`; v2 uses structured `messages/content`.
+Never parse a v2 response as `choices[0]`, or send v1 `functions` fields to a v2 request.
 
-## Request-shaping rules
+## Sources and validation
 
-- use one `system` message at the start for durable behavior instructions
-- keep `user` and `assistant` turns explicit
-- pass attachments at the message level when the model should inspect uploaded files
-- switch to typed payloads once the request includes history, attachments, functions, response format, or reasoning settings
+- [Published SDK 0.2.4](https://pypi.org/project/gigachat/0.2.4/)
+- [SDK migration guide](https://github.com/ai-forever/gigachat/blob/efdc363a164b3a4def2f77af8c00bd4a73e4d971/MIGRATION_GUIDE.md)
+- [API v2 reference](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/post-chat-v-2)
 
-Status: `source-backed`
-
-## Generation parameters
-
-Common request parameters include:
-
-- `temperature`
-- `top_p`
-- `max_tokens`
-- `repetition_penalty`
-- `n`
-- `reasoning_effort` where supported by the selected model
-
-Default rule:
-
-- lower `temperature` first when you need more deterministic output
-
-Status: `source-backed`
-
-## Streaming
-
-```python
-from gigachat import GigaChat
-
-with GigaChat() as client:
-    for chunk in client.stream("Write a short poem about code."):
-        print(chunk.choices[0].delta.content, end="", flush=True)
-```
-
-Status: `smoke-covered`
-
-## Async
-
-```python
-import asyncio
-from gigachat import GigaChat
-
-async def main():
-    async with GigaChat() as client:
-        result = await client.achat("Summarize recursion in one sentence.")
-        print(result.choices[0].message.content)
-
-asyncio.run(main())
-```
-
-Status: `source-backed`
-
-## Forward-looking `chat/completions` note
-
-Upstream README/docs mention a newer primary surface:
-
-- `client.chat.create(...)`
-- `client.chat.stream(...)`
-- `client.chat.parse(...)`
-- async analogs under `client.achat`
-- primary models such as `ChatCompletionRequest` and `ChatMessage`
-
-However, a review against stable PyPI `gigachat==0.2.1` found that `client.chat` is still a method and `gigachat.models` does not expose those primary model names. Do not use these snippets as the default until the installed SDK version actually exposes them.
-
-Status: `source-backed caution`
-
-## Streaming behavior
-
-- the underlying API uses SSE
-- chunks arrive in `choices[0].delta.content`
-- concatenate deltas in UI code
-
-Status: `source-backed`
-
-## When to switch away from plain chat
-
-- need tools -> `gigachat-sdk-functions`
-- need embeddings or file workflows -> `gigachat-sdk-files-embeddings`
-- need LangChain abstractions -> `langchain-gigachat`
-- need OpenAI-compatible or Anthropic-compatible clients -> `gpt2giga`
-- need Deep Agents harness/profile behavior -> `deepagents-gigachat`
-
-Status: `source-backed`
+Run the matching v1/v2 smoke check for the installed version. Syntax checks alone do not establish
+API behavior. For tools use `gigachat-sdk-functions`; for files use `gigachat-sdk-files-embeddings`.

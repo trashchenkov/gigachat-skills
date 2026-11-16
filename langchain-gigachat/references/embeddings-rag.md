@@ -57,8 +57,8 @@ Status: `source-backed`
 
 ## Practical rules
 
-- use `EmbeddingsGigaR` by default for retrieval unless there is a reason not to
-- add query prefixes only when the retrieval setup benefits from them
+- choose an available model explicitly; `EmbeddingsGigaR` is the model used by these examples, not an account-independent guarantee
+- use query prefixes only as documented by the selected embedding model
 - do not move retrieval policy into the model layer
 - use Deep Agents profile guidance only when an actual Deep Agents harness is involved
 

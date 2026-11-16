@@ -14,7 +14,8 @@ Use this skill for direct Python integration with `gigachat`.
 ## What this skill covers
 
 - `GigaChat(...)` client initialization
-- `chat`, `achat`, `stream`, `astream`
+- v2 `chat.create`, `chat.stream`, async `achat.create` / `achat.stream`
+- retained v1 `chat(...)`, `achat(...)`, `stream`, `astream`
 - message history and roles
 - model selection
 - token counting
@@ -25,8 +26,8 @@ Use this skill for direct Python integration with `gigachat`.
 
 1. Confirm setup is already solved. If not, use `gigachat-setup`.
 2. Prefer the official SDK over raw HTTP unless the user specifically asks for REST calls.
-3. For stateless chat, pass a simple string.
-4. For context, build an explicit `Chat(messages=[...])` payload.
+3. Check the installed SDK version and select v1 or v2 explicitly; stable `0.2.4` supports both.
+4. For new direct integrations prefer v2 `chat.create(...)`; use its structured message content and `model_options`. Preserve v1 for existing code.
 5. Use streaming for incremental UX.
 6. Use async only when concurrency is actually needed.
 7. Use `tokens_count` before large prompts or cost-sensitive operations.
@@ -40,7 +41,8 @@ Use this skill for direct Python integration with `gigachat`.
 ## Default output
 
 - give the user the simplest working SDK pattern first
-- use `Chat(messages=[...])` only when history or richer payloads are needed
+- keep request and response shapes from the same API contract
+- read `references/chat.md` before writing v2, streaming, or async examples
 - keep starter code minimal unless the user asks for a richer production pattern
 
 ## Boundaries

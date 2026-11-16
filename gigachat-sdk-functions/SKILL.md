@@ -16,15 +16,15 @@ Use this skill when the model must call tools.
 - `functions` schema design
 - `function_call` modes
 - handling `finish_reason == "function_call"`
-- sending function results back with role `function`
+- returning v2 `tool` / `function_result` parts or retained v1 `function` messages
 - built-in functions such as `text2image`
 - function schema validation
 
 ## Workflow
 
-1. Start with a normal `Chat(messages=[...])` payload.
-2. Add `functions=[...]` with flat explicit schema fields.
-3. Use `function_call="auto"` unless you need strict forcing.
+1. Read `references/function-calling.md` and choose the installed SDK/API contract. Stable SDK `0.2.4` supports v2 and retained v1.
+2. For new v2 code use `tools` and structured content; for retained v1 use `functions` and `Chat`.
+3. Use the selection option of that contract; do not mix LangChain `tool_choice` with native `tool_config`.
 4. If the model returns a function call, execute the tool in your code.
 5. Append assistant function-call output and the function result message, then call the model again.
 6. Validate broken schemas before blaming the model.

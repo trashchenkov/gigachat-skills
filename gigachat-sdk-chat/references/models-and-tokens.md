@@ -8,28 +8,24 @@ Use this file for model choice, token counting, retries, and prompt-size decisio
 - `source-backed`: supported by upstream docs, package metadata, or source
 - `inference`: heuristic, not a guaranteed platform rule
 
-## Main generation models
+## Model selection
 
-- `GigaChat-2`
-- `GigaChat-2-Pro`
-- `GigaChat-2-Max`
+Call `get_models()` under the actual account and choose an available generation model.
+The older examples use GigaChat-2; GigaChat-3-Ultra is a separate model choice, not an API version.
+Do not assume identical context limits, modalities, tools, or concurrency across models/accounts.
+Use the selected model's published limits and `tokens_count(...)` near the context boundary.
 
-Practical default:
+`get_models()` returns a `Models` response object, not a list. Read its `.data` field:
 
-- start with `GigaChat-2`
-- move to `Pro` or `Max` when instruction quality matters more than latency
+```python
+with GigaChat() as client:
+    available = client.get_models().data
+    model_ids = [model.id_ for model in available]
+    print(model_ids)
+```
 
-Status: `source-backed`
-
-## Context-window guidance
-
-- `GigaChat-2`: treated as a large-context option in local notes
-- `GigaChat-2-Pro`: local notes indicate up to 128k tokens
-- `GigaChat-2-Max`: local notes indicate up to 128k tokens
-
-Do not rely on rough character counts near the limit. Use `tokens_count(...)`.
-
-Status: `source-backed`
+Select a generation model explicitly; the first returned model is not guaranteed to be a
+chat model. Do not iterate the Pydantic response object itself or index it as a list.
 
 ## Token counting
 
@@ -52,8 +48,11 @@ import gigachat.context
 from gigachat import GigaChat
 
 with GigaChat() as client:
-    gigachat.context.session_id_cvar.set("session-1")
-    response = client.chat("Explain insurance pricing factors.")
+    token = gigachat.context.session_id_cvar.set("session-1")
+    try:
+        response = client.chat("Explain insurance pricing factors.")
+    finally:
+        gigachat.context.session_id_cvar.reset(token)
 ```
 
 Useful response field:
@@ -97,3 +96,5 @@ Status: `inference`
 - `ServerError`
 
 Status: `source-backed`
+
+Version baseline: 2026-11-16. [SDK 0.2.4](https://pypi.org/project/gigachat/0.2.4/).

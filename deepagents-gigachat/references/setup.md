@@ -2,6 +2,10 @@
 
 Use this file when installing or configuring the public `deepagents-gigachat` package.
 
+Version baseline: **2026-11-16**, published `deepagents-gigachat==0.0.4`.
+Older profile releases had different filesystem assumptions. Check the package version before
+reusing a June example.
+
 ## Default path
 
 1. Install `deepagents-gigachat` in the same environment as `deepagents` or `deepagents-code`.
@@ -18,7 +22,7 @@ The public package metadata indicates:
 
 - package: `deepagents-gigachat`
 - Python: `>=3.12`
-- dependencies include `deepagents>=0.5.4`, `langchain-gigachat>=0.5.0`, and `python-dotenv>=1.2.2`
+- dependencies include `deepagents>=0.6.7`, `langchain-gigachat>=0.5.0`, and `python-dotenv>=1.2.2`
 - package maturity: beta
 
 Status: `source-backed`
@@ -36,6 +40,36 @@ uv tool install deepagents-code --with langchain-gigachat,deepagents-gigachat
 ```
 
 Status: `source-backed`
+
+## Minimal Python agent with profile 0.0.4
+
+```python
+import os
+from pathlib import Path
+from deepagents import create_deep_agent
+from deepagents.backends import LocalShellBackend
+from langchain_gigachat import GigaChat
+
+workspace = Path("workspace").resolve()
+workspace.mkdir(exist_ok=True)
+model = GigaChat(model=os.environ["GIGACHAT_MODEL"])
+backend = LocalShellBackend(root_dir=str(workspace), virtual_mode=True)
+agent = create_deep_agent(model=model, backend=backend)
+try:
+    result = agent.invoke({"messages": [{"role": "user", "content": "Write note.md with the text hello."}]},
+                          config={"recursion_limit": 30})
+    print(result["messages"][-1].content)
+finally:
+    model._client.close()  # private cleanup for pinned langchain-gigachat 0.5.1
+```
+
+The example uses stable `langchain-gigachat 0.5.1`, which has no public `close()` method.
+Its explicit cleanup uses the cached SDK client, a private workaround for that pinned version.
+Preview adapter 0.5.3a1 exposes public `close()` / `aclose()` instead.
+
+Installing the profile in this environment enables entry-point discovery; do not recreate
+its middleware by hand. File tools use workspace-relative paths. `LocalShellBackend` executes
+real host commands in its working directory: virtual file paths are not an OS sandbox.
 
 ## Credentials
 

@@ -1,6 +1,6 @@
 # Decision Rules
 
-Use this file to choose the simplest smoke-covered path before writing code.
+Choose by the application requirement first, then check version-specific evidence in the feature matrix.
 
 ## Confidence
 
@@ -57,7 +57,7 @@ Status: `smoke-covered`
 
 ## File modality rule
 
-Attach files of only one modality per request.
+Prefer one modality per request until the exact combination has been tested on the selected model/API.
 
 Good:
 
@@ -79,7 +79,7 @@ Status: `smoke-covered`
 
 Do not rely on mixed-modality carryover inside one dialogue.
 
-What is smoke-covered:
+Historical integration notes recommend splitting modalities. The bundled upload-only scripts do not establish model understanding or prove these limitations. Treat the following as scenarios to validate, not established smoke results:
 
 - single image works
 - single audio works

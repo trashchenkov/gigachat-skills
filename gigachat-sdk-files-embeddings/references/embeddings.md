@@ -22,7 +22,7 @@ Status: `source-backed`
 
 ## Model choice rules
 
-- use `EmbeddingsGigaR` as the default retrieval model
+- choose an account-accessible retrieval model (the existing smoke examples use `EmbeddingsGigaR`); confirm its dimension from a real response
 - use `Embeddings` when compatibility or simplicity matters more than retrieval quality
 - do not mix vectors from different embeddings models inside one vector store
 
@@ -56,6 +56,13 @@ Status: `source-backed`
 Instruction-style prefixes can help query embeddings in some retrieval setups. Apply such prefixes to queries, not to stored documents.
 
 Status: `inference`
+
+## Sources and versions
+
+Baseline 2026-11-16: [SDK 0.2.4](https://pypi.org/project/gigachat/0.2.4/).
+Model names and account availability are separate from SDK support. A successful upload
+or embedding shape does not establish retrieval quality. Prefix instructions must come
+from the selected embedding model's documentation; do not invent generic prefixes.
 
 ## Batching guidance
 

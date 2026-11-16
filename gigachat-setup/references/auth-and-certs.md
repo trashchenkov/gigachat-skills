@@ -10,7 +10,7 @@ Use this file to get connectivity working before debugging application code.
 
 ## Default path
 
-1. Build the base64 authorization key from `client_id:client_secret`.
+1. Use an existing authorization key from the developer console directly. Only base64-encode `client_id:client_secret` when given the two raw values; do not encode an already-encoded key again.
 2. Pick the correct `GIGACHAT_API_*` scope for the account type.
 3. Configure TLS verification with the Russian Trusted Root CA.
 4. Verify connectivity with `get_models()` or a minimal chat call.
@@ -21,7 +21,8 @@ Status: `smoke-covered`
 ## Core endpoints
 
 - OAuth token: `https://ngw.devices.sberbank.ru:9443/api/v2/oauth`
-- REST API base: `https://gigachat.devices.sberbank.ru/api/v1/`
+- Public REST API contracts: `https://api.giga.chat/v1/` and `https://api.giga.chat/v2/`. The SDK method chooses the contract; do not blindly append `/v2` to a legacy `/api/v1/` base.
+- Existing legacy deployments can use `https://gigachat.devices.sberbank.ru/api/v1/`; retain an explicit account-specific endpoint when provided.
 
 Status: `source-backed`
 
@@ -74,6 +75,14 @@ Pass explicit constructor arguments only when overriding environment defaults fo
 
 Status: `smoke-covered`
 
+## Loading configuration
+
+Clients read variables already present in the process. A `.env` file is not the process
+environment: load it with `python-dotenv` in the application, or export variables before launch.
+An example file should contain placeholders, never a real key. For direct new v2 code select
+stable SDK `0.2.4`; LangChain stable `0.5.1` retains v1. Do not infer API version from a model name.
+Never ask the coding agent to print or paste an authorization key to test connectivity.
+
 ## Certificate rule
 
 GigaChat depends on the Russian Trusted Root CA. Without it, certificate validation failures are common.
@@ -112,6 +121,21 @@ with GigaChat(scope="GIGACHAT_API_PERS") as client:
 ```
 
 Status: `smoke-covered`
+
+## Sources
+
+Version baseline: 2026-11-16.
+
+- [GigaChat access setup](https://developers.sber.ru/docs/ru/gigachat/quickstart/ind-create-project)
+- [Stable SDK 0.2.4](https://pypi.org/project/gigachat/0.2.4/)
+- [API reference](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/gigachat-api)
+
+## Model-list response shape
+
+`get_models()` returns a `Models` object. The actual model list is
+`client.get_models().data`; model IDs are `model.id_`. Do not iterate or index the
+outer response as a Python list. Choose an available generation model explicitly
+before sending a chat request.
 
 ## Next step
 

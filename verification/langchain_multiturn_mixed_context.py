@@ -10,8 +10,15 @@ def run(args):
     image = common.fixture_file("image", None)
     pdf = common.fixture_file("pdf", None)
     with common.native_client(args.model) as client:
-        image_id = common.upload_file_best_effort(client, image)
-        pdf_id = common.upload_file_best_effort(client, pdf)
+        uploaded_ids = []
+        try:
+            image_id = common.upload_file_best_effort(client, image)
+            uploaded_ids.append(image_id)
+            pdf_id = common.upload_file_best_effort(client, pdf)
+            uploaded_ids.append(pdf_id)
+        finally:
+            for file_id in reversed(uploaded_ids):
+                client.delete_file(file_id)
     return {
         "status": "pass",
         "message": "LangChain mixed-context prerequisites uploaded through underlying SDK; actual multi-turn mixed modality remains a caution scenario",

@@ -24,7 +24,7 @@ Use this skill whenever the task starts with "how do I connect to GigaChat?".
 ## Workflow
 
 1. If the user does not yet have credentials, guide them through registration and project creation.
-2. If the user has `client_id` and `client_secret`, generate the base64 authorization key.
+2. Use an existing authorization key directly; only encode `client_id:client_secret` when given the raw pair. Explain explicit `.env` loading and keep secret values out of logs.
 3. Confirm the account type and pick `GIGACHAT_API_PERS`, `GIGACHAT_API_B2B`, or `GIGACHAT_API_CORP`.
 4. Configure TLS verification correctly before suggesting `verify_ssl_certs=False`.
 5. Verify connectivity with `get_models()` or a minimal chat call before debugging application code.

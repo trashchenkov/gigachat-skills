@@ -21,6 +21,16 @@ Default local address in stable documentation: `http://localhost:8090`.
 
 Status: `source-backed`
 
+## Reproducible local versions
+
+As of 2026-11-16, stable is `0.3.2`; gateway history storage is in preview `0.3.3a1`.
+Pin the chosen version for a reproducible deployment. Keep pre-release setup opt-in.
+With uv, allow preview transitive dependencies explicitly, e.g.
+`uv tool install --prerelease allow gpt2giga==0.3.3a1`; an exact proxy alpha pin alone
+can leave its SDK alpha dependency excluded by the resolver.
+The `/v1` or `/v2` prefix selects the upstream GigaChat contract for native GigaChat models;
+it does not change the client API family (Chat Completions, Responses, or Messages).
+
 ## Route prefixes
 
 Stable docs describe routes mounted at root and under versioned prefixes. For example:

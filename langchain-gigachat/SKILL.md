@@ -24,7 +24,7 @@ Use this skill when the user is building with LangChain abstractions, not raw `g
 
 1. If credentials and TLS are not configured, use `gigachat-setup`.
 2. If the task does not need LangChain primitives, prefer `gigachat-sdk-*` skills.
-3. Initialize `GigaChat` or `GigaChatEmbeddings` with the same auth inputs as the SDK.
+3. Read `references/chat-models.md` for the version/API choice: stable 0.5.1 uses v1; preview 0.5.3a1 + SDK 0.3.0a1 supports explicit `use_api_v2=True`. Initialize with standard loaded auth variables.
 4. Work with LangChain message objects, not raw GigaChat payloads, unless debugging conversion.
 5. For RAG, pair `GigaChatEmbeddings` with a vector store and keep retrieval logic in LangChain.
 6. Avoid double retries when LangChain and the SDK both retry.

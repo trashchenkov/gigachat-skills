@@ -37,9 +37,16 @@ Typical causes:
 
 Status: `source-backed`
 
+## 402: selected model or quota unavailable
+
+If a model endpoint returns HTTP 402 `Payment Required`, inspect the selected model and the
+account's available package/quota. A model appearing in `get_models().data` is not proof that
+the current account has a usable paid quota for it. Do not treat this as a schema failure or
+keep retrying the same request. Report which part of a multi-step check was blocked.
+
 ## 429 and throughput issues
 
-- individual accounts are heavily limited
+- individual accounts are heavily limited; run live evaluation scenarios sequentially to avoid overlapping generation calls
 - business accounts have higher concurrency
 - use retries with backoff for transient overload
 

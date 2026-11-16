@@ -1,108 +1,83 @@
-# Function Calling
+# Native function calling
 
-Use this file when the model must select or call tools through the native SDK.
+Baseline: stable `gigachat==0.2.4`, checked 2026-11-16. The SDK exposes v1 and v2;
+choose one before building schemas or parsing responses. The model requests a call;
+application code validates arguments, executes the function, and returns the result.
 
-## Default path
-
-1. Start with a normal `Chat(messages=[...])` payload.
-2. Add `functions=[...]` with a flat JSON-schema-like definition.
-3. Use `function_call="auto"` by default.
-4. If the model returns `finish_reason == "function_call"`, execute the tool in application code.
-5. Send a second request containing the original user message, the assistant function call, and the `function` result message.
-
-Status: `smoke-covered`
-
-## Function call modes
-
-- `"auto"`: model decides whether to call a function
-- `"none"`: forbid all function calls
-- `{"name": "function_name"}`: force a specific function where supported
-
-Use `"auto"` unless the product flow requires a forced tool.
-
-Status: `source-backed`
-
-## Minimal custom function example
+## Complete v2 exchange
 
 ```python
+import os
 from gigachat import GigaChat
-from gigachat.models import Chat, Function, FunctionParameters, Messages, MessagesRole
 
-weather_function = Function(
-    name="get_weather",
-    description="Get current weather for a city",
-    parameters=FunctionParameters(
-        type="object",
-        properties={
-            "city": {"type": "string", "description": "City name"},
-            "units": {
-                "type": "string",
-                "enum": ["celsius", "fahrenheit"],
-                "description": "Temperature units",
-            },
-        },
-        required=["city"],
-    ),
-)
-
-payload = Chat(
-    messages=[Messages(role=MessagesRole.USER, content="What's the weather in Moscow?")],
-    functions=[weather_function],
-    function_call="auto",
-)
-
-with GigaChat() as client:
-    response = client.chat(payload)
-    choice = response.choices[0]
-    if choice.finish_reason == "function_call":
-        print(choice.message.function_call.name)
-        print(choice.message.function_call.arguments)
+rooms = {"A-101": 24, "B-202": 40}
+spec = {
+    "name": "get_room_info",
+    "description": "Read the capacity of a room from the reference data.",
+    "parameters": {
+        "type": "object",
+        "properties": {"room": {"type": "string", "description": "Room code, e.g. A-101"}},
+        "required": ["room"],
+    },
+}
+tools = [{"functions": {"specifications": [spec]}}]
+history = [{"role": "user", "content": [{"text": "How many seats are in A-101?"}]}]
+with GigaChat(model=os.environ["GIGACHAT_MODEL"]) as client:
+    first = client.chat.create({
+        "messages": history, "tools": tools,
+        "tool_config": {"mode": "forced", "function_name": "get_room_info"},
+    })
+    calls = [p.function_call for m in first.messages for p in m.content or [] if p.function_call]
+    if not calls:
+        raise RuntimeError("Expected a function call")
+    history.extend(m.model_dump(by_alias=True, exclude_none=True) for m in first.messages)
+    for call in calls:
+        args = call.arguments
+        if call.name != "get_room_info" or not isinstance(args, dict) or set(args) != {"room"}:
+            raise ValueError("Unexpected tool or arguments")
+        room = args["room"]
+        if not isinstance(room, str) or room not in rooms:
+            raise ValueError("Unknown room")
+        result = {"name": call.name, "result": {"room": room, "capacity": rooms[room]}}
+        if call.id_ is not None:
+            result["id"] = call.id_
+        history.append({"role": "tool", "content": [{"function_result": result}]})
+    final = client.chat.create({"messages": history, "tools": tools, "tool_config": {"mode": "none"}})
+    print("".join(p.text or "" for m in final.messages for p in m.content or []))
 ```
 
-Status: `smoke-covered`
+This forces one known lookup and then permits a final textual answer. For a general agent,
+repeat the exchange with a bounded step limit and the application's chosen tool policy.
+Preserve returned assistant messages, including `tools_state_id`; keep each result associated
+with its call ID when present. Multiple calls in one model response do not execute themselves.
 
-## Returning tool results
+## Contract differences
 
-After your code executes the function, send a second request with:
+| Operation | v1 | v2 |
+|---|---|---|
+| SDK method | `client.chat(...)` | `client.chat.create(...)` |
+| Function schema | `functions=[spec]` | `tools=[{"functions": {"specifications": [spec]}}]` |
+| Selection | `function_call="auto"`, `"none"`, `{"name": "..."}` | `tool_config` with `mode="auto"`, `"none"`, or `"forced"` plus `function_name` |
+| Returned call | `choices[0].message.function_call` | `messages[*].content[*].function_call` |
+| Result message | role `function`, JSON-serialized content | role `tool`, a `function_result` content part |
 
-1. the original user message
-2. the assistant message containing `function_call`
-3. a `function` role message containing the serialized result
+For v1 append the complete assistant call message and a function result serialized with
+`json.dumps(...)`, then issue a second request. Do not return arbitrary plain text where
+GigaChat expects JSON. SDK `0.2.4` validates known v2 `mode` values before sending.
+LangChain `tool_choice` names are adapter options, not native `tool_config` values.
 
-Do not expect the SDK or model to complete the multi-step loop for you. The outer application or agent runtime owns tool execution and result injection.
+## Schemas and built-ins
 
-Status: `smoke-covered`
+Use explicit descriptions and validate received arguments. Simple schemas are easiest to debug;
+`anyOf` support depends on the API/adapter version, so do not impose v1 limitations on v2.
+Built-in names also differ: v1 `text2image` / `text2model3d` are not v2 tool names;
+v2 exposes tool objects such as `image_generate` and `model_3d_generate` where available.
+Availability depends on the model and account. Download returned assets through the files API.
 
-## Forward-looking primary tools note
+## Sources
 
-Upstream README/docs mention a newer primary tool surface with names such as `ChatCompletionRequest`, `ChatMessage`, `ChatTool`, and `ChatFunctionSpecification`. A review against stable PyPI `gigachat==0.2.1` found those names are not exported there. Keep the stable `Chat` + `Function` examples until the installed SDK version exposes the primary tool models.
+- [Published SDK 0.2.4](https://pypi.org/project/gigachat/0.2.4/)
+- [Migration guide](https://github.com/ai-forever/gigachat/blob/efdc363a164b3a4def2f77af8c00bd4a73e4d971/MIGRATION_GUIDE.md)
+- [Functions guide](https://developers.sber.ru/docs/ru/gigachat/guides/functions/overview)
 
-Status: `source-backed caution`
-
-## Built-in functions
-
-Documented built-ins include:
-
-- `text2image`
-- `text2model3d`
-
-Built-ins may return file references rather than inline bytes. Download generated assets through the files API.
-
-Status: `source-backed`
-
-## Schema rules
-
-- prefer flat object schemas with primitive fields and enums
-- avoid `allOf`, `anyOf`, and complex unions as the default path
-- add strong descriptions to the function and each parameter
-- keep tool names stable and explicit
-
-Status: `source-backed`
-
-## Validation
-
-When schema correctness is uncertain, use the validation endpoint instead of blaming the model first:
-
-- `POST /functions/validate`
-
-Status: `source-backed`
+A check that only receives a tool call does not verify execution or the second request.

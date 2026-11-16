@@ -103,6 +103,13 @@ Use when building or configuring Deep Agents / `deepagents-code` with GigaChat h
 - profile behavior and benchmark caveats
 
 
+## Version baseline
+
+Updated 2026-11-16. Stable versions: SDK 0.2.4, langchain-gigachat 0.5.1, GPT2GIGA 0.3.2,
+deepagents-gigachat 0.0.4. SDK v2 is available in the stable line; adapter v2 requires the
+explicit preview combination documented in its skill. Preview gateway storage also requires
+its documented proxy version. June verification records describe their original environment.
+
 ## Verification smoke scripts
 
 The `verification/` folder contains lightweight scripts referenced by `gigachat-navigation/references/feature-matrix.md`. They are not a full benchmark suite. By default they avoid live API calls; pass `--live` when credentials or a local `gpt2giga` proxy are configured.
@@ -116,6 +123,18 @@ python verification/gpt2giga_openai_http.py --live --json
 ```
 
 See `verification/LIVE_TESTS.md` for the latest public-safe live smoke evidence.
+
+## OpenCode verification
+
+For an isolated evaluation, add this repository's absolute path to a task's `opencode.json`
+`skills` array. OpenCode may also discover older global copies under `~/.agents/skills` and
+`~/.claude/skills`. Check the effective skill path and the session's actual `skill` tool event;
+a folder on disk alone does not demonstrate that the agent loaded it.
+With a shared OpenCode server, explicitly create the session in the task directory rather
+than assuming the CLI working directory becomes the session location.
+
+Task prompts are in [agent_tasks.json](verification/agent_tasks.json);
+[opencode_eval.py](verification/opencode_eval.py) checks the actual skill source and tool use.
 
 ## How to use this repository
 
@@ -140,7 +159,7 @@ This repository maps best to tools that support reusable instruction folders dir
 
 ## Confidence labels
 
-The skills use three confidence labels:
+The skills use four evidence labels:
 
 - `smoke-covered`: covered by a lightweight script in `verification/`; run with `--live` to reproduce against configured services
 - `source-backed`: supported by upstream documentation, release notes, or source code
@@ -149,15 +168,15 @@ The skills use three confidence labels:
 
 ## Important cross-skill rule
 
-For GigaChat file workflows, keep one request limited to one file modality.
+For GigaChat file workflows, prefer one file modality per request until the exact model/API combination is validated. This is a conservative default; upload-only checks do not prove a platform-wide restriction.
 
-Allowed:
+Conservative starting points:
 
 - image + image
 - audio + audio
 - document + document
 
-Avoid:
+Validate separately before relying on:
 
 - image + audio
 - image + pdf

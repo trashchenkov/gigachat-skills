@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Shared helpers for lightweight GigaChat skill verification scripts.
 
 These scripts are intentionally small smoke checks, not a benchmark suite.
@@ -8,16 +9,18 @@ from __future__ import annotations
 
 import argparse
 import base64
+import importlib.metadata
 import json
 import os
+import platform
 import sys
 import tempfile
 import urllib.error
 import urllib.request
 import wave
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
-
+from typing import Any
 
 DEFAULT_GPT2GIGA_BASE_URL = "http://127.0.0.1:8090/v1"
 DEFAULT_CHAT_MODEL = os.getenv("GIGACHAT_MODEL", "GigaChat-2")
@@ -34,27 +37,55 @@ def parser(description: str) -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true", help="Emit JSON result")
     p.add_argument("--model", default=DEFAULT_CHAT_MODEL, help="Chat model name")
     p.add_argument("--embeddings-model", default=DEFAULT_EMBEDDINGS_MODEL)
-    p.add_argument("--base-url", default=os.getenv("GPT2GIGA_BASE_URL", DEFAULT_GPT2GIGA_BASE_URL))
-    p.add_argument("--api-key", default=os.getenv("GPT2GIGA_API_KEY") or os.getenv("OPENAI_API_KEY") or "test")
+    p.add_argument(
+        "--base-url", default=os.getenv("GPT2GIGA_BASE_URL", DEFAULT_GPT2GIGA_BASE_URL)
+    )
+    p.add_argument(
+        "--api-key",
+        default=os.getenv("GPT2GIGA_API_KEY") or os.getenv("OPENAI_API_KEY") or "test",
+    )
     p.add_argument("--file", default=None, help="Optional fixture file path")
-    p.add_argument("--file-kind", choices=["image", "audio", "pdf", "text"], default=None)
+    p.add_argument(
+        "--file-kind", choices=["image", "audio", "pdf", "text"], default=None
+    )
     return p
 
 
 def main(description: str, fn: Callable[[argparse.Namespace], dict[str, Any]]) -> None:
     args = parser(description).parse_args()
+    result: dict[str, Any]
     try:
         result = fn(args)
         result.setdefault("status", "pass")
     except SmokeSkip as exc:
         result = {"status": "skip", "reason": str(exc)}
-    except Exception as exc:  # pragma: no cover - smoke diagnostics
+    except Exception as exc:  # noqa: BLE001 - return diagnostic JSON for arbitrary API failures
         result = {"status": "fail", "error_type": type(exc).__name__, "error": str(exc)}
 
+    result["environment"] = {
+        "python": platform.python_version(),
+        "model": args.model,
+        "proxy_base_url": args.base_url,
+        "packages": {},
+    }
+    for package in (
+        "gigachat",
+        "langchain-gigachat",
+        "gpt2giga",
+        "deepagents-gigachat",
+    ):
+        try:
+            result["environment"]["packages"][package] = importlib.metadata.version(
+                package
+            )
+        except importlib.metadata.PackageNotFoundError:
+            pass
     if args.json:
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     else:
-        print(f"{result['status'].upper()}: {result.get('reason') or result.get('message') or result.get('error') or ''}")
+        print(
+            f"{result['status'].upper()}: {result.get('reason') or result.get('message') or result.get('error') or ''}"
+        )
     sys.exit(0 if result["status"] in {"pass", "skip"} else 1)
 
 
@@ -100,7 +131,7 @@ def text_from_native_response(response: Any) -> str:
             return content
         if content and hasattr(content[0], "text"):
             return content[0].text
-    return str(response)
+    raise ValueError("response has no recognized text content")
 
 
 def native_client(model: str | None = None) -> Any:
@@ -143,10 +174,14 @@ def run_native_embeddings(args: argparse.Namespace) -> dict[str, Any]:
     if not vectors:
         raise RuntimeError("no embeddings returned")
     dim = len(vectors[0].embedding)
+    if dim == 0 or len(vectors) != 2 or any(len(v.embedding) != dim for v in vectors):
+        raise RuntimeError("expected two nonempty vectors of equal dimension")
     return {"message": "native embeddings returned vectors", "dimensions": dim}
 
 
-def post_json(url: str, payload: dict[str, Any], api_key: str | None = None) -> dict[str, Any]:
+def post_json(
+    url: str, payload: dict[str, Any], api_key: str | None = None
+) -> dict[str, Any]:
     data = json.dumps(payload).encode("utf-8")
     headers = {"Content-Type": "application/json"}
     if api_key:
@@ -169,7 +204,9 @@ def run_gpt2giga_openai_chat(args: argparse.Namespace) -> dict[str, Any]:
         "messages": [{"role": "user", "content": "Reply with: openai smoke ok"}],
         "max_tokens": 32,
     }
-    result = post_json(f"{args.base_url.rstrip('/')}/chat/completions", payload, args.api_key)
+    result = post_json(
+        f"{args.base_url.rstrip('/')}/chat/completions", payload, args.api_key
+    )
     text = result.get("choices", [{}])[0].get("message", {}).get("content", "")
     if not text:
         raise RuntimeError("empty OpenAI-compatible chat response")
@@ -180,8 +217,7 @@ def run_gpt2giga_anthropic_chat(args: argparse.Namespace) -> dict[str, Any]:
     require_live(args)
     # Anthropic-compatible routes are commonly exposed under /v1/messages.
     base = args.base_url.rstrip("/")
-    if base.endswith("/v1"):
-        base = base[:-3]
+    base = base.removesuffix("/v1")
     payload = {
         "model": args.model,
         "messages": [{"role": "user", "content": "Reply with: anthropic smoke ok"}],
@@ -191,7 +227,10 @@ def run_gpt2giga_anthropic_chat(args: argparse.Namespace) -> dict[str, Any]:
     content = result.get("content") or []
     if not content:
         raise RuntimeError("empty Anthropic-compatible response")
-    return {"message": "gpt2giga Anthropic messages returned content", "blocks": len(content)}
+    return {
+        "message": "gpt2giga Anthropic messages returned content",
+        "blocks": len(content),
+    }
 
 
 def run_gpt2giga_embeddings(args: argparse.Namespace) -> dict[str, Any]:
@@ -212,7 +251,11 @@ def fixture_file(kind: str | None, explicit_path: str | None) -> Path:
     if kind == "image":
         # 1x1 transparent PNG
         p = tmp / "pixel.png"
-        p.write_bytes(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII="))
+        p.write_bytes(
+            base64.b64decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII="
+            )
+        )
         return p
     if kind == "audio":
         p = tmp / "silence.wav"
@@ -224,7 +267,35 @@ def fixture_file(kind: str | None, explicit_path: str | None) -> Path:
         return p
     if kind == "pdf":
         p = tmp / "hello.pdf"
-        p.write_bytes(b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")
+        objects = [
+            b"<< /Type /Catalog /Pages 2 0 R >>",
+            b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ]
+        stream = (
+            b"BT /F1 16 Tf 30 150 Td (Smoke fixture: room A-101 has 24 seats.) Tj ET"
+        )
+        objects.append(
+            b"<< /Length "
+            + str(len(stream)).encode()
+            + b" >>\nstream\n"
+            + stream
+            + b"\nendstream"
+        )
+        data = bytearray(b"%PDF-1.4\n")
+        offsets = [0]
+        for number, obj in enumerate(objects, 1):
+            offsets.append(len(data))
+            data.extend(str(number).encode() + b" 0 obj\n" + obj + b"\nendobj\n")
+        xref = len(data)
+        data.extend(b"xref\n0 6\n0000000000 65535 f \n")
+        for offset in offsets[1:]:
+            data.extend(f"{offset:010d} 00000 n \n".encode())
+        data.extend(
+            f"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+        )
+        p.write_bytes(data)
         return p
     p = tmp / "hello.txt"
     p.write_text("Hello from a GigaChat skill smoke fixture.\n", encoding="utf-8")
@@ -232,14 +303,20 @@ def fixture_file(kind: str | None, explicit_path: str | None) -> Path:
 
 
 def upload_file_best_effort(client: Any, path: Path) -> str:
-    # SDK APIs have changed over time; try common shapes conservatively.
-    if hasattr(client, "upload_file"):
-        uploaded = client.upload_file(open(path, "rb"))
-    elif hasattr(client, "files") and hasattr(client.files, "upload"):
-        uploaded = client.files.upload(file=open(path, "rb"))
-    else:
-        raise SmokeSkip("installed gigachat SDK does not expose a known file upload helper")
-    return str(getattr(uploaded, "id_", None) or getattr(uploaded, "id", None) or getattr(uploaded, "file_id", None) or uploaded)
+    with path.open("rb") as source:
+        if hasattr(client, "upload_file"):
+            uploaded = client.upload_file(source)
+        elif hasattr(client, "files") and hasattr(client.files, "upload"):
+            uploaded = client.files.upload(file=source)
+        else:
+            raise SmokeSkip(
+                "installed gigachat SDK does not expose a known file upload helper"
+            )
+    for field in ("id_", "id", "file_id"):
+        value = getattr(uploaded, field, None)
+        if isinstance(value, str) and value.strip():
+            return value
+    raise ValueError("upload response has no nonempty file identifier")
 
 
 def run_native_file_upload(args: argparse.Namespace) -> dict[str, Any]:
@@ -247,6 +324,11 @@ def run_native_file_upload(args: argparse.Namespace) -> dict[str, Any]:
     path = fixture_file(args.file_kind or "text", args.file)
     with native_client(None) as client:
         file_id = upload_file_best_effort(client, path)
+        client.delete_file(file_id)
     if not file_id:
         raise RuntimeError("upload did not return a file id")
-    return {"message": "native file upload returned an id", "file_id_preview": file_id[:24], "fixture": str(path)}
+    return {
+        "message": "native file upload returned an id",
+        "file_id_preview": file_id[:24],
+        "fixture": str(path),
+    }
