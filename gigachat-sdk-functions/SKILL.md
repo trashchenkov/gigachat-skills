@@ -9,7 +9,7 @@ description: >-
 
 # GigaChat SDK Functions
 
-Use this skill when the model must call tools.
+Use this skill for native GigaChat tool calling with the official SDK.
 
 ## What this skill covers
 
@@ -43,4 +43,4 @@ Use this skill when the model must call tools.
 ## Boundaries
 
 - Do not cover LangChain tool wrappers here; use `langchain-gigachat`.
-- Do not cover OpenAI-compatible tool mapping here; use `gpt2giga`.
+- For direct AI Studio / Cloud.ru `tools` and `tool_calls`, use `gigachat-compatible-api`. Use `gpt2giga` for proxy-specific translation.

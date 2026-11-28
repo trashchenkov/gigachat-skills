@@ -1,15 +1,17 @@
 ---
 name: gpt2giga
 description: >-
-  Runs and configures the gpt2giga proxy that maps OpenAI API and Anthropic
-  Messages API requests to GigaChat. Use when plugging GigaChat into existing
-  OpenAI-compatible or Anthropic-compatible applications without rewriting the
-  client integration.
+  Runs and configures gpt2giga when a client needs protocol translation to
+  GigaChat, or the proxy is requested explicitly. Direct AI Studio / Cloud.ru
+  Chat Completions generally do not need this proxy.
 ---
 
 # gpt2giga
 
-Use this skill when the task is compatibility, migration, or proxy deployment.
+Use this skill for an explicit proxy deployment or when the required operation
+needs translation supported by this proxy version and upstream. An OpenAI SDK
+alone does not require a proxy. For direct AI Studio or Cloud.ru, start with
+`gigachat-compatible-api`; do not assume those hosts are gpt2giga upstreams.
 
 ## What this skill covers
 

@@ -9,7 +9,7 @@ description: >-
 
 # GigaChat SDK Files And Embeddings
 
-Use this skill for storage and vector workflows in the official SDK.
+Use this skill for storage and vector workflows in the official SDK. For direct AI Studio / Cloud.ru, use `gigachat-compatible-api` to confirm the provider-specific file or embeddings contract; native methods do not imply direct support.
 
 ## What this skill covers
 

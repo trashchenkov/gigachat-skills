@@ -1,15 +1,16 @@
 ---
 name: gigachat-setup
 description: >-
-  Configures access to GigaChat API: registration, authorization key, OAuth scope,
-  SSL certificates, environment variables, and common connectivity failures. Use
-  when setting up GigaChat access for SDK, LangChain, or gpt2giga, or when fixing
-  auth, TLS, or scope issues.
+  Sets up the classic GigaChat API: authorization key, OAuth scope, TLS, SDK
+  environment variables, and connectivity. For a direct AI Studio or Cloud.ru
+  API key, use gigachat-compatible-api instead.
 ---
 
 # GigaChat Setup
 
-Use this skill whenever the task starts with "how do I connect to GigaChat?".
+Use this skill for classic GigaChat authorization. First identify the endpoint or key issuer:
+- For AI Studio or Cloud.ru API keys, use `gigachat-compatible-api`; do not apply the OAuth/scope/certificate steps below.
+- For classic GigaChat OAuth or native SDK credentials, continue below. Ask for the host or key issuer if needed, never the key itself.
 
 ## What this skill covers
 
@@ -27,7 +28,7 @@ Use this skill whenever the task starts with "how do I connect to GigaChat?".
 2. Use an existing authorization key directly; only encode `client_id:client_secret` when given the raw pair. Explain explicit `.env` loading and keep secret values out of logs.
 3. Confirm the account type and pick `GIGACHAT_API_PERS`, `GIGACHAT_API_B2B`, or `GIGACHAT_API_CORP`.
 4. Configure TLS verification correctly before suggesting `verify_ssl_certs=False`.
-5. Verify connectivity with `get_models()` or a minimal chat call before debugging application code.
+5. Verify connectivity with a minimal chat call on the target model before debugging application code. `get_models()` is useful for discovery but does not prove the account can generate with that model.
 6. For SDK or proxy usage, prefer environment variables over hardcoded secrets; if env vars are loaded, show `GigaChat()` / `GigaChatEmbeddings()` without repeating credentials.
 7. If a request fails, classify it in this order: TLS, auth, scope, rate limit, then content policy.
 

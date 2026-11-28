@@ -11,6 +11,8 @@ June live results remain historical evidence for their recorded versions.
 - `source-backed`: a dated, version-specific upstream source supports the claim.
 - `caution`: an integration risk or conservative recommendation, not proof of a platform prohibition.
 - `inference`: a recommendation inferred from evidence rather than a protocol guarantee.
+- `observed`: a dated live result for the tested host, route and model; not a provider contract.
+- `blocked`: no meaningful compatibility result because access or billing prevented the request.
 
 | Feature | Integration path | Actual bundled check | Evidence boundary |
 |---|---|---|---|
@@ -28,10 +30,25 @@ June live results remain historical evidence for their recorded versions.
 | Responses history/branches | GPT2GIGA | no legacy script covers it; independent agent tasks exercise the modes | native continuation and preview gateway snapshots differ |
 | Deep Agents profile | deepagents-gigachat 0.0.4 | source-backed; independent agent task exercises workspace output | profile discovery, filesystem mode, and task success are separate claims |
 
+## Direct hosted APIs
+
+These are separate API surfaces. Model IDs, credentials, and supported methods
+are not interchangeable. Provider-specific sources and observations are in
+`gigachat-compatible-api/references/`.
+
+| Capability | AI Studio | Cloud.ru Foundation Models |
+|---|---|---|
+| Chat Completions text, tool roundtrip, text SSE | `smoke-covered` by `verification/gigachat_direct_http.py`; exact model matters | `source-backed` for the chat route; `smoke-covered` for the same checks using the Cloud.ru key and model ID |
+| Text embeddings | `observed` on 2026-11-28: `Embeddings` (1024), `GigaEmbeddings-3B-2025-09` (2048), and `EmbeddingsGigaR` (2560), although the tested model list contained only chat entries | Not checked in the AI Studio embeddings run |
+| Anthropic Messages | `observed` 404 at `/v1/messages` on 2026-11-26 | `observed` named tool roundtrip on 708B on 2026-11-26; not in the public spec |
+| OpenAI Responses | `observed` 404 at `/v1/responses` on 2026-11-26 | `observed` 404 at `/v1/responses` on 2026-11-26 |
+| GigaChat 4 37B direct compatibility | Verify the requested method on the 37B model | `blocked`: generation returned 402 on the tested account on 2026-11-26; feature support was not determined |
+
 ## Routing rules
 
-Choose by application needs: SDK for direct Python, adapter for LangChain, proxy for existing
-OpenAI/Anthropic clients, profile for Deep Agents. A historical smoke result is not a reason
+Choose the provider and protocol first: native SDK or adapter for classic GigaChat;
+standard HTTP/OpenAI client for direct AI Studio or Cloud.ru Chat Completions;
+proxy for required translation; profile for Deep Agents harness behavior. A historical smoke result is not a reason
 to choose a less suitable integration layer. The application/agent runtime executes custom
 tools in every path; the SDK does not execute arbitrary Python functions automatically.
 

@@ -1,6 +1,6 @@
 # Decision Rules
 
-Choose by the application requirement first, then check version-specific evidence in the feature matrix.
+Identify the provider and authorization first, then the required API contract, then the client library. Keep a working provider and contract unless the user requests a change.
 
 ## Confidence
 
@@ -10,19 +10,17 @@ Choose by the application requirement first, then check version-specific evidenc
 
 ## Default routing order
 
-1. If the user controls a Python app and does not need framework compatibility, use `gigachat`.
-2. If the app already uses LangChain primitives, use `langchain-gigachat`.
-3. If the client must keep an OpenAI-compatible or Anthropic-compatible SDK, use `gpt2giga`.
-4. If the task is Deep Agents or `deepagents-code` harness behavior, use `deepagents-gigachat`.
-5. If more than one layer could work, choose the simplest smoke-covered or source-backed path.
-
-Status: `smoke-covered`
+1. Use the existing URL or key issuer to distinguish classic OAuth, AI Studio, Cloud.ru, and a proxy. Ask for the URL or issuer only if it matters and cannot be inferred; do not request a secret.
+2. Check whether the exact endpoint and model meet the required contract: Chat Completions, Responses, Messages, or a native API method. An OpenAI SDK import or a model name is not enough.
+3. Use `gigachat-compatible-api` for direct AI Studio / Cloud.ru. Use `gigachat` or `langchain-gigachat` for classic native workflows. For basic classic v1 integration with an existing OpenAI SDK, check the [documented direct subset](https://developers.sber.ru/docs/ru/gigachat/guides/compatible-openai) and OAuth token handling first.
+4. Pick `gpt2giga` only for explicit proxy work or required translation the deployed version supports. If the selected direct API does not support the required contract, explain the gap rather than silently changing the protocol.
+5. Route harness profiles to `deepagents-gigachat` independently of protocol selection.
 
 ## Choose by task shape
 
 ### Use `gigachat`
 
-- when you control the Python application
+- when the application uses the classic/native contract or already uses the SDK
 - when you need explicit control over auth, retries, payloads, files, or function calling
 - when you want the clearest debugging path
 
@@ -30,7 +28,7 @@ Status: `smoke-covered`
 
 ### Use `langchain-gigachat`
 
-- when the app is already built on LangChain
+- when the app uses or needs the `langchain-gigachat` adapter for the classic API
 - when you need LangChain messages, runnables, tool binding, embeddings, or RAG
 - when wrapper-level abstractions matter more than raw SDK control
 
@@ -49,9 +47,9 @@ Status: `source-backed`
 
 ### Use `gpt2giga`
 
-- when the client already speaks OpenAI API or Anthropic Messages API
-- when migration cost matters more than native SDK control
-- when compatibility with tools like Cursor or Aider is the main requirement
+- when the user requests the proxy explicitly
+- when the selected direct route lacks a specific client operation, and the proxy supports that operation on its configured upstream
+- when keeping an existing client requires protocol translation rather than merely setting a base URL
 
 Status: `smoke-covered`
 
@@ -92,11 +90,12 @@ Status: `smoke-covered`
 
 ## Practical routing table
 
-- direct Python integration -> `gigachat-sdk-*`
-- LangChain RAG or LangChain agents -> `langchain-gigachat`
-- OpenAI-compatible or Anthropic-compatible client -> `gpt2giga`
+- classic OAuth/native Python integration -> `gigachat-sdk-*`
+- classic GigaChat with LangChain -> `langchain-gigachat`
+- AI Studio / Cloud.ru Chat Completions, including LangChain -> `gigachat-compatible-api`
+- required protocol translation on a supported upstream -> `gpt2giga`
 - Deep Agents / `deepagents-code` with GigaChat -> `deepagents-gigachat`
-- image comparison -> `gigachat-sdk-files-embeddings` or `langchain-gigachat`
+- native image comparison -> `gigachat-sdk-files-embeddings` or `langchain-gigachat`
 - image + audio in one user task -> split into separate requests
 
 Status: `smoke-covered`

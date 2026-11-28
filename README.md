@@ -14,6 +14,7 @@ This repository packages the GigaChat knowledge as self-contained skill folders 
 
 - `gigachat-navigation`
 - `gigachat-setup`
+- `gigachat-compatible-api`
 - `gigachat-sdk-chat`
 - `gigachat-sdk-functions`
 - `gigachat-sdk-files-embeddings`
@@ -32,7 +33,9 @@ The repository includes lightweight verification smoke scripts under `verificati
 
 ### `gigachat-navigation`
 
-Choose the right integration layer:
+Choose the provider and required protocol before choosing an integration layer:
+
+- direct AI Studio or Cloud.ru Foundation Models
 
 - native `gigachat` SDK
 - `langchain-gigachat`
@@ -43,13 +46,20 @@ Use this first when the agent should decide which path fits the task.
 
 ### `gigachat-setup`
 
-Use for:
+Use for classic GigaChat API setup:
 
 - credentials
 - OAuth scope selection
 - TLS certificates
 - environment variables
 - connectivity troubleshooting
+
+### `gigachat-compatible-api`
+
+Use for direct AI Studio and Cloud.ru with their own API keys. Start with
+Chat Completions over HTTP or the OpenAI SDK, including from LangChain when
+applicable. Check the exact operation separately; Chat Completions does not
+imply Responses or Anthropic Messages.
 
 ### `gigachat-sdk-chat`
 
@@ -91,7 +101,7 @@ Use for LangChain-based work with GigaChat:
 
 ### `gpt2giga`
 
-Use when an existing client must keep an OpenAI-style or Anthropic-style API and talk to GigaChat through the compatibility proxy.
+Use when the proxy is requested or the required client protocol needs translation supported by the configured proxy and upstream. A direct OpenAI-compatible endpoint does not inherently require a proxy.
 
 ### `deepagents-gigachat`
 
@@ -120,6 +130,7 @@ Examples:
 python verification/gigachat_chat.py --live --json
 python verification/langchain_chat.py --live --json
 python verification/gpt2giga_openai_http.py --live --json
+python verification/gigachat_direct_http.py --provider studio --model GigaChat-4-708B-A41B --live --json
 ```
 
 See `verification/LIVE_TESTS.md` for the latest public-safe live smoke evidence.
@@ -133,7 +144,8 @@ a folder on disk alone does not demonstrate that the agent loaded it.
 With a shared OpenCode server, explicitly create the session in the task directory rather
 than assuming the CLI working directory becomes the session location.
 
-Task prompts are in [agent_tasks.json](verification/agent_tasks.json);
+Task prompts, including direct-provider and classic OAuth routing regressions, are in
+[agent_tasks.json](verification/agent_tasks.json);
 [opencode_eval.py](verification/opencode_eval.py) checks the actual skill source and tool use.
 
 ## How to use this repository
@@ -159,12 +171,14 @@ This repository maps best to tools that support reusable instruction folders dir
 
 ## Confidence labels
 
-The skills use four evidence labels:
+The skills use these evidence labels:
 
 - `smoke-covered`: covered by a lightweight script in `verification/`; run with `--live` to reproduce against configured services
 - `source-backed`: supported by upstream documentation, release notes, or source code
 - `caution`: supported by evidence but unsafe as a default recommendation
 - `inference`: useful recommendation, but not a hard guarantee
+- `observed`: successful or unsuccessful live observation on a stated route and model, not a provider contract
+- `blocked`: no compatibility result because access or billing prevented the check
 
 ## Important cross-skill rule
 

@@ -9,7 +9,7 @@ description: >-
 
 # GigaChat SDK Chat
 
-Use this skill for direct Python integration with `gigachat`.
+Use this skill for direct Python integration with the native `gigachat` SDK. For a direct AI Studio or Cloud.ru base URL, use `gigachat-compatible-api` instead.
 
 ## What this skill covers
 

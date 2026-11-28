@@ -1,6 +1,6 @@
 # Verification smoke scripts
 
-This folder contains the legacy live smoke scripts and the independent OpenCode evaluation runner.
+This folder contains opt-in live smoke scripts and the independent OpenCode evaluation runner.
 Run `python -m unittest discover -s tests` for offline regressions; use Python 3.12+ for current evaluation examples.
 
 The smoke scripts are referenced by
@@ -8,7 +8,7 @@ The smoke scripts are referenced by
 
 They are **smoke checks**, not a full benchmark suite. By default scripts do
 not call external services. Pass `--live` to run real checks against GigaChat or
-a local `gpt2giga` proxy.
+a local `gpt2giga` proxy or a direct AI Studio / Cloud.ru endpoint.
 
 ## Common environment
 
@@ -23,12 +23,24 @@ Proxy checks use:
 - `GPT2GIGA_BASE_URL` (default: `http://127.0.0.1:8090/v1`)
 - `GPT2GIGA_API_KEY` or `OPENAI_API_KEY` (default test key for local dev)
 
+Direct Chat Completions checks use:
+
+- `GIGACHAT_AISTUDIO_API_KEY` for `--provider studio`
+- `CLOUDRU_API_KEY` for `--provider cloud`
+- An explicit `--model` copied from that provider's catalog
+
+The stdlib-only direct script checks text, a complete structured tool roundtrip,
+and text SSE. It reports HTTP/auth/access errors separately from malformed or
+semantically invalid results; it does not log credentials or raw results.
+
 ## Examples
 
 ```bash
 python verification/gigachat_chat.py --live --json
 python verification/langchain_chat.py --live --json
 python verification/gpt2giga_openai_http.py --live --json
+python verification/gigachat_direct_http.py --provider studio --model GigaChat-4-708B-A41B --live --json
+python verification/gigachat_direct_http.py --provider cloud --model GigaChat/GigaChat-4-708B-A41 --live --json
 python verification/gigachat_file_context_single.py --live --file-kind image --json
 python verification/gigachat_file_context_single.py --live --file-kind audio --json
 python verification/gigachat_file_context_single.py --live --file-kind pdf --json

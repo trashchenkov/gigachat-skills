@@ -1,10 +1,9 @@
 ---
 name: langchain-gigachat
 description: >-
-  Uses GigaChat through LangChain primitives: chat models, embeddings, message
-  conversion, streaming, tool binding, and RAG workflows. Use when building
-  LangChain chains, agents, or retrieval pipelines on top of GigaChat instead of
-  calling the raw SDK directly.
+  Uses the langchain-gigachat adapter with the classic GigaChat API for chat,
+  tools, embeddings, and RAG. For LangChain against direct AI Studio or Cloud.ru
+  endpoints, use gigachat-compatible-api.
 ---
 
 # LangChain GigaChat
@@ -43,4 +42,4 @@ Use this skill when the user is building with LangChain abstractions, not raw `g
 
 ## Boundaries
 
-- Do not explain OpenAI-compatible base URLs here; use `gpt2giga`.
+- For direct AI Studio / Cloud.ru from LangChain, see `gigachat-compatible-api`. Use `gpt2giga` only for an explicitly selected proxy route.
