@@ -4,13 +4,20 @@ Run with Codex CLI 0.172.0. This reads the installed bundled catalog; it does
 not call an API, read keys or change any configuration files.
 """
 
+import argparse
 import json
 import subprocess
 
-ALIAS = "gigachat4-studio"
+PROVIDERS = {
+    "aistudio": ("gigachat4-studio", "AI Studio"),
+    "cloudru": ("gigachat4-cloud", "Cloud.ru"),
+}
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provider", choices=PROVIDERS, default="aistudio")
+    alias, provider = PROVIDERS[parser.parse_args().provider]
     catalog = json.loads(
         subprocess.check_output(["codex", "debug", "models"], text=True, timeout=15)
     )
@@ -20,9 +27,9 @@ def main() -> None:
         raise SystemExit("The tested Codex catalog template was not found.")
     entry = {
         **template,
-        "slug": ALIAS,
-        "display_name": "GigaChat 4 708B (AI Studio)",
-        "description": "AI Studio Chat Completions via LiteLLM",
+        "slug": alias,
+        "display_name": f"GigaChat 4 708B ({provider})",
+        "description": f"{provider} Chat Completions via LiteLLM",
         "context_window": 32768,
         "max_context_window": 32768,
         "default_reasoning_level": None,
@@ -36,7 +43,7 @@ def main() -> None:
         "experimental_supported_tools": [],
         "node_repl_disabled": True,
     }
-    catalog["models"] = [m for m in models if m["slug"] != ALIAS] + [entry]
+    catalog["models"] = [m for m in models if m["slug"] != alias] + [entry]
     print(json.dumps(catalog))
 
 

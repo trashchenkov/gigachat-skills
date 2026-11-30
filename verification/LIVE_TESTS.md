@@ -77,8 +77,8 @@ through matching IDs, and Codex reported actual command and file-change
 events. The public test failed on the original fixture; the agent ran it
 after the repair, and both public and independent suites passed.
 With `drop_params=false`, a shell-only read/roundtrip control also passed;
-only `drop_params=true` was exercised for all three tasks. No Cloud.ru
-gateway or non-file/shell Codex features were verified.
+only `drop_params=true` was exercised for all three AI Studio tasks.
+Non-file/shell Codex features were not verified.
 
 ### Claude Code 2.1.322, headless
 
@@ -97,6 +97,22 @@ read, exact edit, and fix. Claude emitted a successful Bash event for
 results back. The public test failed before the fix, and the public and
 independent suites both passed afterward. The test-only loopback observer
 separated credentials; it did not translate protocol or change tool bodies.
+
+### Cloud.ru via LiteLLM 1.111.1 (Codex and Claude Code)
+
+The Cloud.ru gateway used alias `gigachat4-cloud` and upstream
+`GigaChat/GigaChat-4-708B-A41`. Codex CLI 0.172.0 (Responses) and Claude Code
+2.1.322 (Messages) both completed streamed read, edit, and fix tasks. Codex
+used native `apply_patch` and `exec_command` and returned results with matching
+tool-call IDs. Claude used Read/Edit for the edit and the exact permitted
+Bash test command after the fix. An unapproved shell action was blocked;
+the allowed test command succeeded. The original fixtures failed before
+repair, and the public and independent suites passed afterward.
+
+Separately, a network-disabled transport probe of the same LiteLLM adapter
+observed both protocols translating to `POST /v1/chat/completions`. The
+gateway does not rely on the experimental direct Cloud.ru Messages route.
+TUI and hosted client tools were not tested.
 
 ## 2026-11-28 — GigaChat 4 direct Chat Completions
 

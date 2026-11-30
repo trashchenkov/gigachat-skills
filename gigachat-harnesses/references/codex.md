@@ -1,20 +1,19 @@
-# Codex CLI — AI Studio via LiteLLM
+# Codex CLI — AI Studio and Cloud.ru via LiteLLM
 
 Codex custom providers use `wire_api = "responses"`. Direct
 `POST /v1/responses` returned 404 on both hosted GigaChat providers on
 2026-11-30. A Chat Completions base URL alone does not work.
 
-**Verified:** Codex CLI 0.172.0, LiteLLM 1.111.1, AI Studio
-`GigaChat-4-708B-A41B` in headless mode. Codex read a file, made a targeted
+**Verified:** Codex CLI 0.172.0 and LiteLLM 1.111.1 with hosted GigaChat 4
+708B in AI Studio and Cloud.ru, in headless mode. Codex read a file, made a targeted
 edit with the built-in `apply_patch`, fixed a code defect, ran the local
 tests via `exec_command`, and sent tool results back with their call IDs. The fixture tests passed
-independently. This is a file/shell workflow, not a claim about every Codex
-capability or any Cloud.ru gateway.
+independently. This is a file/shell workflow, not a claim about every Codex capability.
 
 ## Isolated setup
 
-Start the [AI Studio gateway](litellm.md). Create a separate Codex home for a
-smoke test. From the skill folder, generate the catalog for the installed
+Start the [gateway for your provider](litellm.md). Create a separate Codex
+home for a smoke test. From the skill folder, generate the catalog for the installed
 Codex version:
 
 ```bash
@@ -22,9 +21,12 @@ TEST_CODEX_HOME="$(mktemp -d)"
 python3 scripts/codex_aistudio_catalog.py > "$TEST_CODEX_HOME/catalog.json"
 ```
 
+For Cloud.ru pass `--provider cloudru` to the Python script and replace
+`gigachat4-studio` below with `gigachat4-cloud`.
+
 Save the following as `$TEST_CODEX_HOME/config.toml`. Replace the catalog
 placeholder with its absolute path; set `LITELLM_CLIENT_KEY` in the process
-environment to a gateway key, **not** the AI Studio key.
+environment to a gateway key, **not** the upstream provider key.
 
 ```toml
 model = "gigachat4-studio"

@@ -16,12 +16,15 @@ routing Claude Code to non-Claude models through third-party gateways.
   Claude Code 2.1.322 completed read, edit, and a bug fix with a scoped shell
   test on this route in headless mode. The test used a local credential relay
   only to keep the real key outside the tool sandbox; the upstream Messages
-  protocol was unchanged. Treat the hosted integration as experimental.
+  protocol was unchanged. Treat the direct integration as experimental.
+  The separate **Cloud.ru via LiteLLM** route also passed read, edit, fix,
+  and the shell test. It uses documented Chat Completions upstream.
 
-## AI Studio setup via LiteLLM
+## AI Studio or Cloud.ru via LiteLLM
 
-Start the [gateway using the tested AI Studio configuration](litellm.md).
-Use the gateway origin without `/v1` and a gateway key, not the AI Studio key.
+Start the [gateway using the verified configuration for your provider](litellm.md).
+Use the gateway origin without `/v1` and a gateway key, not the provider key.
+For Cloud.ru replace the model alias below with `gigachat4-cloud`.
 Run a scoped smoke test from an isolated workspace containing a synthetic
 `case-note.txt`:
 
