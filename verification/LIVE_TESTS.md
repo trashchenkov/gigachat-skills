@@ -61,12 +61,24 @@ it did not translate the protocol. Early Studio turns hit 429; paced runs passed
 
 ### Codex CLI 0.172.0 with LiteLLM 1.111.1
 
-The existing gateway targeting AI Studio passed a raw Responses function-call
-roundtrip and a Codex text-only turn. In the file fixture the translated
-stream exposed structured function calls, but Codex did not execute a local
-tool or return its unprompted marker. This is not a verified agentic route
-or a working gateway recipe. The Cloud.ru direct Responses probe also
-returned 404; no working Cloud.ru gateway was established.
+The first Codex run did not prove agentic compatibility: the raw Responses
+function test passed and Codex received structured calls, but no local command
+completed. A follow-up used the same deterministic Responses fixture under
+two policies. With nested macOS Seatbelt policies the next request contained
+the matching tool result but its output was `sandbox_apply: Operation not
+permitted`. With one effective sandbox the same control returned the marker.
+
+With a catalog entry for the exact alias and one effective sandbox,
+Codex and LiteLLM passed AI Studio 708B read, exact edit, and code fix.
+The published gateway configuration and direct-tool catalog were used
+for a repeat of all three tasks with native `apply_patch` enabled. The
+trace linked `exec_command` and `apply_patch` to their respective results
+through matching IDs, and Codex reported actual command and file-change
+events. The public test failed on the original fixture; the agent ran it
+after the repair, and both public and independent suites passed.
+With `drop_params=false`, a shell-only read/roundtrip control also passed;
+only `drop_params=true` was exercised for all three tasks. No Cloud.ru
+gateway or non-file/shell Codex features were verified.
 
 ### Claude Code 2.1.322, headless
 
@@ -76,8 +88,15 @@ was denied locally. The otherwise equivalent `polling.json` case passed with
 a narrowly permitted patch. The fix executed the exact test command, and
 independent public and hidden tests ran successfully; only `totals.py` changed.
 The isolated test used an authentication-only relay with unchanged Anthropic
-Messages and SSE; this route is not in Cloud.ru's public spec. AI Studio's
-direct streaming Messages route returned 404; no gateway there was verified.
+Messages and SSE; this route is not in Cloud.ru's public spec.
+
+On AI Studio 708B, direct streaming Messages returned 404. Via LiteLLM
+1.111.1 translating Messages to Chat Completions, Claude Code passed the
+read, exact edit, and fix. Claude emitted a successful Bash event for
+`python3 -B -m unittest -q`, and the streamed next request carried tool
+results back. The public test failed before the fix, and the public and
+independent suites both passed afterward. The test-only loopback observer
+separated credentials; it did not translate protocol or change tool bodies.
 
 ## 2026-11-28 — GigaChat 4 direct Chat Completions
 

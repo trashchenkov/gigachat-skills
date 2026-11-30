@@ -7,15 +7,37 @@ not only a nonstreaming API request. See the
 [Anthropic does not support](https://code.claude.com/docs/en/llm-gateway)
 routing Claude Code to non-Claude models through third-party gateways.
 
-- **AI Studio:** direct streaming Messages returned HTTP 404 on 2026-11-30.
-  A Messages-to-Chat-Completions gateway would need a separate, real Claude Code
-  test. There is no verified AI Studio gateway config in this skill.
+- **AI Studio:** direct streaming Messages returned HTTP 404.
+  **Claude Code 2.1.322 through LiteLLM 1.111.1** passed the read, edit, and bug
+  fix with a scoped shell test. LiteLLM translated Anthropic Messages to AI
+  Studio Chat Completions. The direct Cloud.ru result below is separate.
 - **Cloud.ru:** Messages streaming is observable on 708B, but the route is not
   in the [public specification](https://cloud.ru/docs/foundation-models/ug/topics/api-ref__specs).
   Claude Code 2.1.322 completed read, edit, and a bug fix with a scoped shell
   test on this route in headless mode. The test used a local credential relay
   only to keep the real key outside the tool sandbox; the upstream Messages
   protocol was unchanged. Treat the hosted integration as experimental.
+
+## AI Studio setup via LiteLLM
+
+Start the [gateway using the tested AI Studio configuration](litellm.md).
+Use the gateway origin without `/v1` and a gateway key, not the AI Studio key.
+Run a scoped smoke test from an isolated workspace containing a synthetic
+`case-note.txt`:
+
+```bash
+ANTHROPIC_BASE_URL=http://127.0.0.1:4000 \
+ANTHROPIC_AUTH_TOKEN="$LITELLM_CLIENT_KEY" \
+claude -p --safe-mode --no-session-persistence --strict-mcp-config \
+  --setting-sources '' --output-format stream-json --verbose \
+  --permission-mode dontAsk --model 'gigachat4-studio' \
+  --tools Read --allowed-tools Read \
+  -- 'Read case-note.txt and report its marker.'
+```
+
+The full test used ordinary Read/Edit/Bash and an exact permitted local test
+command. This does not verify model-tier switching, remote features, or
+Anthropic-hosted tools.
 
 ## Cloud.ru setup, experimental
 

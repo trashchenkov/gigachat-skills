@@ -1,0 +1,17 @@
+model_list:
+  - model_name: gigachat4-studio
+    litellm_params:
+      model: custom_openai/GigaChat-4-708B-A41B
+      api_base: https://api.aistudio.giga.chat/v1
+      api_key: os.environ/GIGACHAT_AISTUDIO_API_KEY
+
+litellm_settings:
+  drop_params: true
+  num_retries: 0
+  request_timeout: 75
+  telemetry: false
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  disable_spend_logs: true
+  disable_error_logs: true

@@ -34,3 +34,4 @@ Select the client reference: [Pi](references/pi.md),
 [Deep Agents Code](references/deep-agents-code.md),
 [Codex CLI](references/codex.md), or
 [Claude Code](references/claude-code.md).
+For the verified AI Studio Responses/Messages bridge, use [LiteLLM](references/litellm.md).
