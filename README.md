@@ -15,6 +15,7 @@ This repository packages the GigaChat knowledge as self-contained skill folders 
 - `gigachat-navigation`
 - `gigachat-setup`
 - `gigachat-compatible-api`
+- `gigachat-harnesses`
 - `gigachat-sdk-chat`
 - `gigachat-sdk-functions`
 - `gigachat-sdk-files-embeddings`
@@ -36,7 +37,7 @@ The repository includes lightweight verification smoke scripts under `verificati
 Choose the provider and required protocol before choosing an integration layer:
 
 - direct AI Studio or Cloud.ru Foundation Models
-
+- existing agent harnesses using either hosted endpoint
 - native `gigachat` SDK
 - `langchain-gigachat`
 - `gpt2giga`
@@ -60,6 +61,14 @@ Use for direct AI Studio and Cloud.ru with their own API keys. Start with
 Chat Completions over HTTP or the OpenAI SDK, including from LangChain when
 applicable. Check the exact operation separately; Chat Completions does not
 imply Responses or Anthropic Messages.
+
+### `gigachat-harnesses`
+
+Use to configure an existing agent client for hosted GigaChat 4. Choose by
+the client's actual API format and use only a tested direct or gateway route.
+See [live harness evidence](verification/LIVE_TESTS.md#2026-11-30--gigachat-4-harnesses)
+for versions and task-level results. Special Deep Agents profiles remain in
+`deepagents-gigachat`.
 
 ### `gigachat-sdk-chat`
 

@@ -12,9 +12,9 @@ Identify the provider and authorization first, then the required API contract, t
 
 1. Use the existing URL or key issuer to distinguish classic OAuth, AI Studio, Cloud.ru, and a proxy. Ask for the URL or issuer only if it matters and cannot be inferred; do not request a secret.
 2. Check whether the exact endpoint and model meet the required contract: Chat Completions, Responses, Messages, or a native API method. An OpenAI SDK import or a model name is not enough.
-3. Use `gigachat-compatible-api` for direct AI Studio / Cloud.ru. Use `gigachat` or `langchain-gigachat` for classic native workflows. For basic classic v1 integration with an existing OpenAI SDK, check the [documented direct subset](https://developers.sber.ru/docs/ru/gigachat/guides/compatible-openai) and OAuth token handling first.
-4. Pick `gpt2giga` only for explicit proxy work or required translation the deployed version supports. If the selected direct API does not support the required contract, explain the gap rather than silently changing the protocol.
-5. Route harness profiles to `deepagents-gigachat` independently of protocol selection.
+3. Route ready-made harness provider configuration for hosted AI Studio / Cloud.ru to `gigachat-harnesses`. Route GigaChat-specific Deep Agents profile behavior to `deepagents-gigachat` independently of transport selection.
+4. Use `gigachat-compatible-api` for direct application code using HTTP, OpenAI SDK, or LangChain against AI Studio / Cloud.ru. Use `gigachat` or `langchain-gigachat` for classic native workflows. For basic classic v1 integration with an existing OpenAI SDK, check the [documented direct subset](https://developers.sber.ru/docs/ru/gigachat/guides/compatible-openai) and OAuth token handling first.
+5. Pick `gpt2giga` only for explicit proxy work or required translation the deployed version supports. If the selected direct API does not support the required contract, explain the gap rather than silently changing the protocol.
 
 ## Choose by task shape
 
@@ -94,7 +94,8 @@ Status: `smoke-covered`
 - classic GigaChat with LangChain -> `langchain-gigachat`
 - AI Studio / Cloud.ru Chat Completions, including LangChain -> `gigachat-compatible-api`
 - required protocol translation on a supported upstream -> `gpt2giga`
-- Deep Agents / `deepagents-code` with GigaChat -> `deepagents-gigachat`
+- existing agent harness provider configuration for AI Studio / Cloud.ru -> `gigachat-harnesses`
+- GigaChat-specific Deep Agents profile or native adapter setup in Deep Agents -> `deepagents-gigachat`
 - native image comparison -> `gigachat-sdk-files-embeddings` or `langchain-gigachat`
 - image + audio in one user task -> split into separate requests
 

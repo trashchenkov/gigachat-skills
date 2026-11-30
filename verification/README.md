@@ -50,6 +50,16 @@ A missing dependency, missing credentials, or stopped proxy returns `SKIP` with
 a reason and exit code `0`. A failed live behavior check returns `FAIL` and exit
 code `1`.
 
+## Harness fixture checks
+
+`harness_cases.py` prepares clean, synthetic read, edit, or bug-fix workspaces.
+Use the chosen client's own tool/stream events as well as the fixture artifact
+check. Run the public and independent Python tests without provider credentials
+or network access, in an isolated read-only workspace after the agent exits.
+Read or patch success alone does not establish shell execution. Report exact
+harness version, mode, upstream provider/model, and direct or gateway route
+alongside each result in [LIVE_TESTS.md](LIVE_TESTS.md).
+
 ## Reproducible environments
 
 Use separate environments for stable and preview adapters; do not update a running project's

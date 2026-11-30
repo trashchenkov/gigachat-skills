@@ -4,6 +4,81 @@ This file records public-safe live smoke evidence for the scripts and provider c
 this repository. Do not include credentials, tokens, local secret paths, or raw
 request/response payloads here.
 
+## 2026-11-30 — GigaChat 4 harnesses
+
+Fresh direct protocol probes: both 708B hosts returned HTTP 404 for Responses
+(`POST /v1/responses`). Streaming `POST /v1/messages?beta=true` returned 404
+on AI Studio and 200/SSE on Cloud.ru, including `message_start`, content-block
+events, `message_delta`, and `message_stop`. These probes are independent of
+the client tests; Cloud.ru does not document the route in its public API spec.
+
+### Pi 1.7.0 (noninteractive JSON)
+
+| Provider / route | Request model | Read + stream | Edit | Bug fix |
+|---|---|---|---|---|
+| AI Studio / direct Chat Completions | `GigaChat-4-708B-A41B` | pass | pass | pass |
+| Cloud.ru / direct Chat Completions | `GigaChat/GigaChat-4-708B-A41` | pass | pass | pass |
+
+Each case used a fresh synthetic workspace from `harness_cases.py` and native
+Pi tool events. The read case reproduced a marker not present in the prompt.
+The edit changed only the requested JSON value. The bug fix changed only
+`totals.py`, with the original public test failing before the edit and both
+public and independent tests passing afterward. The independent test process ran
+without provider credentials, in a read-only container with networking disabled.
+The Pi session was deliberately limited to file tools; shell and TUI were not tested.
+
+### DeepSeek Harness 0.2.2-rc.5, headless
+
+Both 708B hosted APIs passed actual file read, exact edit, and a code fix
+through Chat Completions SSE. Bash executed the local unittest command with
+two passing tests, and the tool result reached the model. Before the edit
+the fixture reproduced the bug; afterward public and independent tests
+passed, with no unrelated edits. Nested macOS sandboxing and Docker Desktop
+host bind mounts prevented shell execution in earlier test environments;
+a Linux guest-local workspace fixed those issues without bypassing the
+client's workspace-write policy. No TUI claim is made.
+
+### OpenCode 2.0.20 (standalone headless JSON)
+
+Both 708B hosts passed read + streaming, targeted edit, and the bug fix via
+direct Chat Completions. The expected public test failed before repair. In each
+successful fix run, the actual shell event completed `python3 -B -m unittest -q`
+with two tests and `OK`; a separate verifier passed the public and independent
+suites and found no unrelated file changes. Shell access was restricted to
+the test command in a credential-free, read-only container with no network.
+On Cloud.ru the initial read returned HTTP 200 with `response_filter` after
+the tool call; a fresh read replay passed.
+
+### Deep Agents Code 0.2.16, headless
+
+With the standard OpenAI provider, `deepagents` 0.7.43, `langchain-openai` 1.8.5
+and `use_responses_api=false`, both 708B hosts passed read + SSE, a precise
+edit, and a code fix. The actual `execute` result reported two passing tests
+and was fed back to the model before the final streamed answer. Separate
+credential-free, offline tests passed. The test transport kept the real
+credentials outside the agent container and preserved Chat Completions JSON/SSE;
+it did not translate the protocol. Early Studio turns hit 429; paced runs passed.
+
+### Codex CLI 0.172.0 with LiteLLM 1.111.1
+
+The existing gateway targeting AI Studio passed a raw Responses function-call
+roundtrip and a Codex text-only turn. In the file fixture the translated
+stream exposed structured function calls, but Codex did not execute a local
+tool or return its unprompted marker. This is not a verified agentic route
+or a working gateway recipe. The Cloud.ru direct Responses probe also
+returned 404; no working Cloud.ru gateway was established.
+
+### Claude Code 2.1.322, headless
+
+Cloud.ru 708B completed read + SSE, a targeted config edit, and the code fix.
+The initial edit used Claude Code's protected `settings.json` filename and
+was denied locally. The otherwise equivalent `polling.json` case passed with
+a narrowly permitted patch. The fix executed the exact test command, and
+independent public and hidden tests ran successfully; only `totals.py` changed.
+The isolated test used an authentication-only relay with unchanged Anthropic
+Messages and SSE; this route is not in Cloud.ru's public spec. AI Studio's
+direct streaming Messages route returned 404; no gateway there was verified.
+
 ## 2026-11-28 — GigaChat 4 direct Chat Completions
 
 `verification/gigachat_direct_http.py` passed against both direct providers with
