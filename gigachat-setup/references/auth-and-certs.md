@@ -22,7 +22,8 @@ Status: `smoke-covered`
 
 - OAuth token: `https://ngw.devices.sberbank.ru:9443/api/v2/oauth`
 - Public REST API contracts: `https://api.giga.chat/v1/` and `https://api.giga.chat/v2/`. The SDK method chooses the contract; do not blindly append `/v2` to a legacy `/api/v1/` base.
-- Existing legacy deployments can use `https://gigachat.devices.sberbank.ru/api/v1/`; retain an explicit account-specific endpoint when provided.
+- Historical public REST v1 base: `https://gigachat.devices.sberbank.ru/api/v1/`. You may see it in older notebooks, tutorials, or copied configs. Treat it as a migration signal, not as a fallback. For a live request based on such an example, replace the full base with `https://api.giga.chat/v1/` and keep the method path (for example, `/models` or `/chat/completions`). Do not carry over `/api/v1/` or switch the example to API v2 just because the host changed.
+- Keep an explicitly provisioned account-specific endpoint if it is not the retired public base. The public REST migration does not change the OAuth token endpoint above. See the [API migration notice](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/gigachat-api).
 
 Status: `source-backed`
 
